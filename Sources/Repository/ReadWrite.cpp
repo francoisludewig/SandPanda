@@ -595,44 +595,54 @@ void ReadWrite::writeStartStopData(char *directory, Gravity& gf, Configuration& 
 }
 
 
-void ReadWrite::writeOutContact(char *directory, int n, int Nct, Contact *ct, Configuration & dat) noexcept {
-	char fileName[1024];
-	FILE *ft;
-	// Making FileName
-	//printf("Directory : %s\n",directory);
-	sprintf(fileName,"%sOut/contact_%d.txt",directory,n);
-	//printf("FileName : %s\n",fileName);
-	// Open File
-	ft = fopen(fileName,"w");
-	//printf("Nct = %d\n",Nct);
-	fprintf(ft,"%d\n",Nct);
-	for(int i = 0 ; i < Nct ; i++){
-		ct[i].WriteOutFile(ft,dat.TIME);
-		//printf("Contact %d written\n",i);
-	}
-	//printf("All contact are written");
-	fclose(ft);
-	fflush(ft);
-	//printf("File %s has been closed\n",fileName);
+void ReadWrite::writeOutContacts(char *directory, int n, const std::vector<Contact> & ct, const Configuration & dat) noexcept {
+	if(dat.outContact & 1)
+		writeOutContactBinary(directory, n, ct);
+	if(dat.outContact & 2)
+		writeOutContactDetails(directory, n, ct);
 }
 
-void ReadWrite::writeOutContactDetails(char *directory, int n, int & Nct, Contact *ct, Configuration & dat) noexcept {
+// Nombre de contacts réellement exportés (les types non exportés sont ignorés)
+static int32_t exportedContactCount(const std::vector<Contact> & ct) noexcept {
+	int32_t count = 0;
+	int a, b;
+	for(const auto & c : ct)
+		if(c.ExportIds(a, b))
+			++count;
+	return count;
+}
+
+// Format de Out/contactD_<n>.bin :
+//   en-tête : char[4] "SPCT", int32 version (= 1), int32 nombre de contacts,
+//             int32 taille d'un enregistrement (= 68 octets)
+//   enregistrements : voir Contact::WriteOutFileBinary
+void ReadWrite::writeOutContactBinary(char *directory, int n, const std::vector<Contact> & ct) noexcept {
 	char fileName[1024];
-	FILE *ft;
-	// Making FileName
-	//printf("Directory : %s\n",directory);
-	sprintf(fileName,"%sOut/contactD_%d.txt",directory,n);
-	//printf("FileName : %s\n",fileName);
-	// Open File
-	ft = fopen(fileName,"w");
-	//printf("Nct = %d\n",Nct);
-	fprintf(ft,"%d\n",Nct);
-	for(int i = 0 ; i < Nct ; i++){
-		ct[i].WriteOutFileDetails(ft,dat.TIME);
-		//printf("Contact %d written\n",i);
+	sprintf(fileName,"%sOut/contactD_%d.bin",directory,n);
+	FILE *ft = fopen(fileName,"wb");
+	if(!ft){
+		printf("Cannot open %s\n",fileName);
+		return;
 	}
-	//printf("All contact are written");
+	const char magic[4] = {'S','P','C','T'};
+	const int32_t header[3] = {1, exportedContactCount(ct), 4*4 + 13*4};
+	fwrite(magic, 1, 4, ft);
+	fwrite(header, sizeof(int32_t), 3, ft);
+	for(const auto & c : ct)
+		c.WriteOutFileBinary(ft);
 	fclose(ft);
-	fflush(ft);
-	//printf("File %s has been closed\n",fileName);
+}
+
+void ReadWrite::writeOutContactDetails(char *directory, int n, const std::vector<Contact> & ct) noexcept {
+	char fileName[1024];
+	sprintf(fileName,"%sOut/contactD_%d.txt",directory,n);
+	FILE *ft = fopen(fileName,"w");
+	if(!ft){
+		printf("Cannot open %s\n",fileName);
+		return;
+	}
+	fprintf(ft,"%d\n",exportedContactCount(ct));
+	for(const auto & c : ct)
+		c.WriteOutFileDetails(ft);
+	fclose(ft);
 }

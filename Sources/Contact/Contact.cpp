@@ -11,13 +11,14 @@
 #include <cmath>
 
 Contact::Contact() noexcept :
-type(Type::None), px(0), py(0),	pz(0), delta(0),	sa(nullptr),	sb(nullptr),	ba(nullptr),bb(nullptr), nba(-9), nbb(-9), pa(nullptr),
+type(Type::None), Stick(0), px(0), py(0),	pz(0), delta(0),	sa(nullptr),	sb(nullptr),	ba(nullptr),bb(nullptr), nba(-9), nbb(-9), pa(nullptr),
 par(nullptr), cn(nullptr), ew(nullptr) {}
 
 Contact::~Contact() noexcept {}
 
 void Contact::TimeStepInitialization() noexcept {
 	type = Type::None;
+	Stick = 0;
 	px = 0;
 	py = 0;
 	pz = 0;
@@ -66,48 +67,56 @@ void Contact::Display() const noexcept {
 	printf("F = (%e,%e,%e)\n",Fx,Fy,Fz);
 }
 
-void Contact::WriteOutFile(FILE *ft,double time) const noexcept {
-	fprintf(ft,"%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),delta,xi,yi,zi,xf,yf,zf);
+bool Contact::ExportIds(int &numA, int &numB) const noexcept {
+	switch(type){
+		case Type::SphereSphere:  numA = sa->Num(); numB = sb->Num();     return true;  // 0
+		case Type::SphereBody:    numA = sa->Num(); numB = bb->Num();     return true;  // 10
+		case Type::BodyBody:      numA = ba->Num(); numB = bb->Num();     return true;  // 20
+		case Type::SpherePlan:    numA = sa->Num(); numB = pa->Numero();  return true;  // 1
+		case Type::BodyPlan:      numA = ba->Num(); numB = pa->Numero();  return true;  // 11
+		case Type::SpherePlanR:   numA = sa->Num(); numB = par->Numero(); return true;  // 2
+		case Type::BodyPlanR:     numA = ba->Num(); numB = par->Numero(); return true;  // 12
+		case Type::SphereCone:    numA = sa->Num(); numB = cn->Numero();  return true;  // 3
+		case Type::BodyCone:      numA = ba->Num(); numB = cn->Numero();  return true;  // 13
+		case Type::SphereElbow:   numA = sa->Num(); numB = ew->numero;    return true;  // 4
+		case Type::BodyElbow:     numA = ba->Num(); numB = ew->numero;    return true;  // 14
+		default:
+			return false;
+	}
 }
 
-void Contact::WriteOutFileDetails(FILE *ft,double time) const noexcept {
-	 switch(type){
-	  	case Type::SphereSphere: //0
-   fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),sa->Num(),sb->Num(),px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::SphereBody: //10
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),sa->Num(),bb->Num(),px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::BodyBody: //20
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),ba->Num(),bb->Num(),px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::SpherePlan: //1
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),sa->Num(),pa->Numero(),px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::BodyPlan: //11
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),ba->Num(),pa->Numero(),px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::SpherePlanR: //2
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),sa->Num(),par->Numero(),px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::BodyPlanR: //12
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),ba->Num(),par->Numero(),px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::SphereCone: //3
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),sa->Num(),cn->Numero(),px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::BodyCone: //12
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),ba->Num(),cn->Numero(),px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::SphereElbow: //4
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),sa->Num(),ew->numero,px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		case Type::BodyElbow: //14
-	 fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",static_cast<int>(type),ba->Num(),ew->numero,px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fx,Fy,Fz);
-	 break;
-		default:
-			break;
-	 };
+// Colonnes : type numA numB px py pz delta Stick nx ny nz tx ty tz Fx Fy Fz
+// F = (Fax, Fay, Faz) : force réellement appliquée à l'objet A (sphère pour les contacts avec une paroi)
+bool Contact::WriteOutFileDetails(FILE *ft) const noexcept {
+	int numA, numB;
+	if(!ExportIds(numA, numB))
+		return false;
+	fprintf(ft,"%d\t%d\t%d\t%e\t%e\t%e\t%e\t%d\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",
+			static_cast<int>(type),numA,numB,px,py,pz,delta,Stick,nx,ny,nz,tx,ty,tz,Fax,Fay,Faz);
+	return true;
 }
+
+// Enregistrement binaire de 68 octets (ordre natif, little-endian sur x86/ARM) :
+// int32 type, numA, numB, Stick ; float32 px py pz delta nx ny nz tx ty tz Fx Fy Fz
+bool Contact::WriteOutFileBinary(FILE *ft) const noexcept {
+	int32_t ids[4];
+	int numA, numB;
+	if(!ExportIds(numA, numB))
+		return false;
+	ids[0] = static_cast<int32_t>(type);
+	ids[1] = numA;
+	ids[2] = numB;
+	ids[3] = Stick;
+	const float values[13] = {
+		static_cast<float>(px), static_cast<float>(py), static_cast<float>(pz),
+		static_cast<float>(delta),
+		static_cast<float>(nx), static_cast<float>(ny), static_cast<float>(nz),
+		static_cast<float>(tx), static_cast<float>(ty), static_cast<float>(tz),
+		static_cast<float>(Fax), static_cast<float>(Fay), static_cast<float>(Faz)};
+	fwrite(ids, sizeof(int32_t), 4, ft);
+	fwrite(values, sizeof(float), 13, ft);
+	return true;
+}
+
 
 

@@ -102,7 +102,8 @@ int PowderPaQ::PowderPaQRun(std::shared_ptr<SimulationData>& solids, std::vector
 		ReadWrite::writeOutSphere(name,nt,solids->spheres,solids->configuration.outMode);
 		ReadWrite::writeOutBodies(name,nt,solids->bodies,solids->configuration.outMode);
 		ReadWrite::writeOutData(name, nt, solids->gravity, solids->configuration);
-		ReadWrite::writeOutContact(name,nt,evolution.ContactCount(),evolution.GetContacts(),solids->configuration);
+		if(solids->configuration.outContact != 0)
+			ReadWrite::writeOutContacts(name,nt,evolution.LastContacts(),solids->configuration);
 		ReadWrite::writeOutHollowBall(name, Ntp, solids->hollowBalls);
 		Ntp++;
 		if (isMonitoringActivated) {

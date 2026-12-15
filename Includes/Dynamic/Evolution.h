@@ -34,8 +34,9 @@ public:
 
 	~Evolution() noexcept = default;
 
-	[[nodiscard]] Contact* GetContacts() const noexcept { return ct; }
-	[[nodiscard]] int ContactCount() const noexcept { return Nct; }
+	// Contacts de tous les threads au dernier pas de temps d'Evolve
+	// (pointeurs vers les solides valides tant que ceux-ci existent)
+	[[nodiscard]] const std::vector<Contact>& LastContacts() const noexcept { return gatheredContacts; }
 
     int Evolve(std::vector<Sphere*>& cell, int & Ntp, char *name, bool isMonitoringActivated) noexcept;
 
@@ -45,4 +46,8 @@ private:
 	CellBounds cellBounds;
     int Nct;
     std::shared_ptr<SimulationData> solids;
+    // Contacts rassemblés depuis les tableaux privés des threads OpenMP,
+    // aux pas de temps enregistrés et au dernier pas de temps
+    std::vector<Contact> gatheredContacts;
+    bool gatherContacts = false;
 };
