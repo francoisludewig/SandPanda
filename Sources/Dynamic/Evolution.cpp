@@ -16,6 +16,11 @@
 #include "../../Includes/LinkedCells/LinkedCellFiller.h"
 
 int Evolution::Evolve(std::vector<Sphere *> &cell, int &Ntp, char *name, const bool isMonitoringActivated) noexcept {
+    // Vrai quand le temps courant correspond à l'enregistrement n° Ntp
+    auto isRecordTime = [&]() {
+        const Configuration &c = solids->configuration;
+        return fabs((c.TIME - c.t0) - Ntp * c.dts) < c.dt * 0.99 && (c.TIME - c.t0 > 0.);
+    };
 #pragma omp parallel shared(cell, Ntp, name, isMonitoringActivated) firstprivate(ct, cellBounds, Nct)
     {
         const double dt = solids->configuration.dt;
@@ -73,6 +78,15 @@ int Evolution::Evolve(std::vector<Sphere *> &cell, int &Ntp, char *name, const b
                 // Initialization for the time step
                 ComputeForce::InitForTimeStep(Nct, solids->spheres, solids->bodies, ct, solids->plans, solids->disks,
                                               solids->cones, solids->elbows);
+
+                // Les contacts sont-ils à rassembler à ce pas de temps ?
+                // (enregistrement prévu, ou dernier pas de temps pour les appelants d'Evolve)
+                const bool recordDue = solids->configuration.record && isRecordTime();
+                const bool lastStep = !(solids->configuration.TIME <= solids->configuration.Total -
+                                        solids->configuration.dt * 0.99);
+                gatherContacts = solids->configuration.outContact != 0 && (recordDue || lastStep);
+                if (gatherContacts)
+                    gatheredContacts.clear();
             }
             // Contact Detection
             Nct = 0;
@@ -89,6 +103,14 @@ int Evolution::Evolve(std::vector<Sphere *> &cell, int &Ntp, char *name, const b
 #pragma omp critical
             {
                 ComputeForce::SumForceAndMomentum(ct, Nct);
+            }
+            // Chaque thread ne connaît que ses propres contacts (tableau privé) :
+            // on les rassemble pour que l'export contienne tous les contacts
+            if (gatherContacts) {
+#pragma omp critical(gather_contacts)
+                {
+                    gatheredContacts.insert(gatheredContacts.end(), ct, ct + Nct);
+                }
             }
 #pragma omp barrier
 #pragma omp single
@@ -118,9 +140,7 @@ int Evolution::Evolve(std::vector<Sphere *> &cell, int &Ntp, char *name, const b
 
                 // Record data
                 if (solids->configuration.record) {
-                    if (fabs((solids->configuration.TIME - solids->configuration.t0) - Ntp * (solids->configuration.
-                                 dts)) < solids->configuration.dt * 0.99 && (
-                            solids->configuration.TIME - solids->configuration.t0 > 0.)) {
+                    if (isRecordTime()) {
                         ReadWrite::writeStartStopContainer(name, solids->plans, solids->disks, solids->cones,
                                                            solids->elbows);
                         ReadWrite::writeStartStopSphere(name, solids->spheres);
@@ -134,10 +154,8 @@ int Evolution::Evolve(std::vector<Sphere *> &cell, int &Ntp, char *name, const b
                         ReadWrite::writeOutBodies(name, Ntp, solids->bodies, solids->configuration.outMode);
                         ReadWrite::writeOutHollowBall(name, Ntp, solids->hollowBalls);
 
-                        if (solids->configuration.outContact == 1 || solids->configuration.outContact > 2)
-                            ReadWrite::writeOutContact(name, Ntp, Nct, ct, solids->configuration);
-                        if (solids->configuration.outContact >= 2)
-                            ReadWrite::writeOutContactDetails(name, Ntp, Nct, ct, solids->configuration);
+                        if (solids->configuration.outContact != 0)
+                            ReadWrite::writeOutContacts(name, Ntp, gatheredContacts, solids->configuration);
                         printf("Save File %d\t\ttime = %e\r", Ntp, solids->configuration.TIME);
                         fflush(stdout);
                         Ntp++;

@@ -43,8 +43,12 @@ public:
 	static void readStartStopData(char *directory, Gravity& gf, Configuration& dat) noexcept;
 	
 	//void readOutType(char *directory, Data & dat);
-	static void writeOutContact(char *directory, int n, int Nct, Contact *ct, Configuration & dat) noexcept;
-	static void writeOutContactDetails(char *directory, int n, int & Nct, Contact *ct, Configuration & dat) noexcept;
+	// Export des contacts selon dat.outContact :
+	//   bit 1 (-ocv) -> Out/contactD_<n>.bin (binaire compact)
+	//   bit 2 (-oc)  -> Out/contactD_<n>.txt (texte)
+	static void writeOutContacts(char *directory, int n, const std::vector<Contact> & ct, const Configuration & dat) noexcept;
+	static void writeOutContactBinary(char *directory, int n, const std::vector<Contact> & ct) noexcept;
+	static void writeOutContactDetails(char *directory, int n, const std::vector<Contact> & ct) noexcept;
 	static void readOutBodySpecie(char *directory,std::vector<BodySpecie> & bdsp) noexcept;
 	//void readExportLink(char *directory, std::vector<Link> &lk, double k);
 };

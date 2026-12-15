@@ -36,8 +36,13 @@ public:
 	~Contact() noexcept;
 	
 	void TimeStepInitialization() noexcept;
-	void WriteOutFile(FILE *ft, double time) const noexcept;
-	void WriteOutFileDetails(FILE *ft, double time) const noexcept;
+	// Identifiants exportés (objet A, objet B) selon le type de contact.
+	// Renvoie false pour les types qui ne sont pas exportés (hollow balls, None).
+	bool ExportIds(int &numA, int &numB) const noexcept;
+	// Une ligne de Out/contactD_<n>.txt ; renvoie false si le type n'est pas exporté
+	bool WriteOutFileDetails(FILE *ft) const noexcept;
+	// Un enregistrement de Out/contactD_<n>.bin ; renvoie false si le type n'est pas exporté
+	bool WriteOutFileBinary(FILE *ft) const noexcept;
 	void Display() const noexcept;
 	void inFile(FILE *ft) noexcept;
 	

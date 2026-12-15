@@ -110,8 +110,8 @@ int Option::Management(char **argv, int argc) noexcept {
 						printf("\t-N for cut off the number of spheres and particles (works only without GrainBorders)\n");
 						printf("\t\tThe wanted number of spheres\n");
 						printf("\t\tThe wanted number of particles\n\n");
-						printf("\t-oc or -outcontact in order to have the contact files in the Out directory\n");
-						printf("\t-ocv or -outcontactv in order to have the contact files in the Out directory used in SandPandaViewer\n");
+						printf("\t-oc or -outcontact to write the contacts in Out/contactD_<n>.txt (text)\n");
+						printf("\t-ocv or -outcontactv to write the contacts in Out/contactD_<n>.bin (compact binary, for SandPandaViewer)\n");
 						printf("\t-gvd or -globalviscousdamping for activating a viscous force on spherical particles.\n");
 						printf("\t\tThe value of the viscous damping coefficient\n");
 						printf("\t-mur or -rollingresistance for activating a rolling resistance torque on spherical particles.\n");
@@ -134,8 +134,8 @@ int Option::Management(char **argv, int argc) noexcept {
 						printf("\t-N for cut off the number of spheres and particles (works only without GrainBorders)\n");
 						printf("\t\tThe wanted number of spheres\n");
 						printf("\t\tThe wanted number of particles\n\n");
-						printf("\t-oc or -outcontact in order to have the contact files in the Out directory\n");
-						printf("\t-ocv or -outcontactv in order to have the contact files in the Out directory used in SandPandaViewer\n");
+						printf("\t-oc or -outcontact to write the contacts in Out/contactD_<n>.txt (text)\n");
+						printf("\t-ocv or -outcontactv to write the contacts in Out/contactD_<n>.bin (compact binary, for SandPandaViewer)\n");
 						printf("\t-gvd or -globalviscousdamping for activating a viscous force on spherical particles.\n");
 						printf("\t\tThe value of the viscous damping coefficient\n");
 						printf("\t-mur or -rollingresistance for activating a rolling resistance torque on spherical particles.\n");
@@ -315,17 +315,11 @@ int Option::Management(char **argv, int argc) noexcept {
 					}
 					break;
 				case 'o':
-					if(!strcmp(argv[i], "-ocv")){
-						outContact += 1;
+					if(!strcmp(argv[i], "-ocv") || !strcmp(argv[i], "-outcontactv")){
+						outContact |= 1;   // binaire : Out/contactD_<n>.bin
 					}
-					if(!strcmp(argv[i], "-outcontactv")){
-						outContact += 1;
-					}
-					if(!strcmp(argv[i], "-oc")){
-						outContact += 2;
-					}
-					if(!strcmp(argv[i], "-outcontact")){
-						outContact += 2;
+					if(!strcmp(argv[i], "-oc") || !strcmp(argv[i], "-outcontact")){
+						outContact |= 2;   // texte : Out/contactD_<n>.txt
 					}
 					if(!strcmp(argv[i], "-ot")){
 						sscanf(argv[i+1],"%lf",&Gamma);
