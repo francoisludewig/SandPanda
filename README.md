@@ -1,136 +1,147 @@
 # SandPanda
 
-**SandPanda** est un code de simulation de milieux granulaires par la méthode des éléments discrets
-(DEM). Il calcule le mouvement de chaque grain et les forces de contact entre grains et avec les parois
-d'un container, pas de temps après pas de temps.
+*[Version française](README.fr.md)*
 
-Il a été conçu pour la recherche sur les empilements granulaires en container : dépôt, compaction par
-secousses (*taps*), convection induite par les parois, mécanique des empilements au repos.
+**SandPanda** is a discrete element method (DEM) code for simulating granular materials. It computes
+the motion of every grain and the contact forces between grains and with the walls of a container,
+time step after time step.
 
-> SandPanda fait partie d'une suite de cinq logiciels (voir [L'écosystème SandPanda](#lécosystème-sandpanda)).
-> Les détails techniques (formats de fichiers, toutes les options, architecture) sont dans
-> l'annexe [docs/TECHNIQUE.md](docs/TECHNIQUE.md).
+It was designed for research on granular packings in containers: deposition, compaction by taps,
+wall-induced convection, mechanics of packings at rest.
 
-## Fonctionnalités
+> SandPanda is part of a suite of five programs (see [The SandPanda ecosystem](#the-sandpanda-ecosystem)).
+> Technical details (file formats, options, architecture) are in the appendix
+> [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
-**Particules**
-- Sphères de rayons différents, organisées en espèces.
-- *Bodies* : particules non sphériques rigides formées de plusieurs sphères.
-- *Hollow balls* : sphères creuses pouvant contenir d'autres sphères.
+## Features
+
+**Grains**
+- Spheres of different radii, grouped into species.
 
 **Container**
-- Plans, disques, cônes et cylindres (un cylindre est un cône de rayons égaux), coudes (*elbows*).
-- Parois mobiles : translation et rotation de la forme A0 + A1 sin(ωt + φ).
-- Parois regroupées en un solide maître qui bouge d'un bloc (option `-fusion`).
-- Conditions périodiques sur les plans.
+- Planes, disks, cones and cylinders (a cylinder is a cone with equal radii), elbows.
+- Moving walls: translational and rotational velocities of the form A0 + A1 sin(ωt + φ).
+- Gravity with a fixed or rotating direction.
 
 **Contacts**
-- Force normale : ressort linéaire amorti, réglé par la raideur k et le coefficient de restitution e.
-- Deux modèles tangentiels :
-  - modèle **dynamique** : frottement de Coulomb ;
-  - modèle **statique** : ressort tangentiel avec mémoire du contact, coefficients μs et μd. Il permet
-    d'obtenir des empilements réellement au repos.
-- Résistance au roulement optionnelle (`-mur`).
+- Normal force: damped linear spring, set by the stiffness k and the restitution coefficient e.
+- Two tangential models:
+  - **dynamic** model: Coulomb friction;
+  - **static** model: tangential spring with contact memory, coefficients μs and μd. It produces
+    packings that are truly at rest.
+- Optional rolling resistance.
 
-**Modes de simulation**
-- **Évolution** simple sur une durée donnée (mode par défaut).
-- **Compaction** par une série de secousses sinusoïdales d'accélération réduite Γ et de fréquence f,
-  chacune suivie d'une relaxation (`-mc`).
-- **Une seule secousse**, pour en étudier la réponse (`-ot`).
-- **Mode PowderPaQ** : chute libre d'une hauteur donnée puis remontée à vitesse imposée (`-mpq`).
-- **Reprise** d'une simulation depuis son dernier état sauvegardé (`-r`).
+**Simulation modes**
+- Simple **evolution** over a given duration (default mode).
+- **Compaction**: a series of sinusoidal taps of reduced acceleration Γ and frequency f, each followed
+  by a relaxation.
+- **A single tap**, to study the response to it.
+- **Restart** of a simulation from its last saved state.
 
-**Sorties**
-- Positions, orientations et vitesses de tous les grains et des parois à intervalle régulier.
-- État complet pour une reprise (`Start_stop/`).
-- Export optionnel des contacts (`-oc`, `-ocv`).
+**Output**
+- Positions, orientations and velocities of the grains and walls at regular intervals.
+- Complete state for a restart or to prepare a new simulation (`Start_stop/`).
 
-**Calcul**
-- Recherche des voisins par cellules liées (*linked cells*).
-- Parallélisation OpenMP de la détection des contacts entre grains et du calcul des forces.
+**Computation**
+- Neighbour search with linked cells.
+- OpenMP parallelisation of grain–grain contact detection and force computation.
 
-## Compilation
+## Building
 
-Prérequis : un compilateur C++20 (GCC ou Clang), CMake ≥ 3.5 et OpenMP. Le code est développé et
-utilisé sous Linux et macOS.
+Requirements: a C++20 compiler (GCC or Clang), CMake ≥ 3.5 and OpenMP. The code is developed and used
+on Linux and macOS.
 
 ```bash
 git clone https://github.com/francoisludewig/SandPanda.git
 cd SandPanda
 mkdir build && cd build
-cmake -DCMAKE_BUILD_TYPE=OpenMP ..    # version parallèle (recommandée)
+cmake -DCMAKE_BUILD_TYPE=OpenMP ..    # parallel version (recommended)
 make -j
-make install                          # installe SandPanda dans ~/.local/bin
+make install                          # installs SandPanda in ~/.local/bin
 ```
 
-Trois types de compilation sont disponibles :
-
-| `CMAKE_BUILD_TYPE` | Usage |
+| `CMAKE_BUILD_TYPE` | Use |
 |---|---|
-| `OpenMP` | version parallèle, optimisée (`-O3 -march=native`) |
-| `Release` | version séquentielle optimisée |
-| `Debug` | version séquentielle de mise au point, avec profilage `gprof` |
+| `OpenMP` | parallel, optimised version (`-O3 -march=native`) |
+| `Release` | optimised sequential version |
+| `Debug` | sequential debug version, with `gprof` profiling |
 
-## Démarrage rapide
+## Quick start
 
-Une simulation est un **dossier** qui contient un sous-dossier `Export/` avec les fichiers de départ.
-On les prépare en général avec [SandPandaDesign](https://github.com/francoisludewig/SandPandaDesign)
-(trois fichiers sont à compléter après l'export, voir l'[annexe](docs/TECHNIQUE.md#fichiers-dentrée-export)).
+A simulation is a **directory** containing an `Export/` subdirectory with the initial files. They are
+usually prepared with [SandPandaDesign](https://github.com/francoisludewig/SandPandaDesign)
+(three files must be added after the export, see the [appendix](docs/TECHNICAL.md#input-files-export)).
 
 ```bash
-# Évolution simple (durée et intervalle d'enregistrement définis dans Export/data.txt)
-OMP_NUM_THREADS=8 SandPanda -d /chemin/vers/simulation/
+# Simple evolution (duration and recording interval set in Export/data.txt)
+OMP_NUM_THREADS=8 SandPanda -d /path/to/simulation/
 
-# Compaction : secousses 1 à 1000, Γ = 4, f = 25 Hz
-SandPanda -d /chemin/vers/simulation/ -mc 1 1000 4 25
+# Compaction: taps 1 to 1000, Γ = 4, f = 25 Hz
+SandPanda -d /path/to/simulation/ -mc 1 1000 4 25
 
-# Reprise depuis le dernier état sauvegardé
-SandPanda -d /chemin/vers/simulation/ -r
+# A single tap, Γ = 4, f = 25 Hz
+SandPanda -d /path/to/simulation/ -ot 4 25
+
+# Restart from the last saved state
+SandPanda -d /path/to/simulation/ -r
 ```
 
-SandPanda crée `Out/` (un fichier par enregistrement) et `Start_stop/` (dernier état complet) dans
-le dossier de la simulation. Le nombre de threads se règle avec la variable d'environnement
-`OMP_NUM_THREADS`. La liste complète des options est dans l'[annexe technique](docs/TECHNIQUE.md#options-de-la-ligne-de-commande).
+SandPanda creates `Out/` (one file per record) and `Start_stop/` (last complete state) in the
+simulation directory. The number of threads is set with the `OMP_NUM_THREADS` environment variable.
+
+### Main options
+
+| Option | Effect |
+|---|---|
+| `-d directory/` | simulation directory |
+| `-mc n0 n1 Γ f` | compaction: taps n0 to n1, reduced acceleration Γ, frequency f (Hz) |
+| `-ot Γ f` | a single tap |
+| `-r` | restart from `Start_stop/` |
+| `-e x`, `-mu x`, `-mur x` | override the restitution, friction and rolling resistance of `data.txt` |
+| `-t0 t`, `-t1 t`, `-fps n` | start time, end time, number of records per second |
+| `-tgz` | archive the simulation directories at the end |
+
+The full list is in the [technical appendix](docs/TECHNICAL.md#command-line-options).
 
 ## Tests
 
-`IntegrationTests/` contient des cas de référence : sphères, bodies et mélanges en boîte et en cône,
-solide maître. `tests.sh` relance chaque cas et compare l'état final (`Start_stop/`) à la référence :
+`IntegrationTests/` contains reference cases in a box and in a cone. `tests.sh` reruns each case and
+compares the final state (`Start_stop/`) with the reference:
 
 ```bash
 cd IntegrationTests
-sh tests.sh /chemin/absolu/vers/SandPanda /chemin/absolu/vers/IntegrationTests
+sh tests.sh /absolute/path/to/SandPanda /absolute/path/to/IntegrationTests
 ```
 
-## L'écosystème SandPanda
+## The SandPanda ecosystem
 
 ```mermaid
 flowchart LR
-    D["SandPandaDesign<br/>conception du dispositif"] -->|"Export/"| S["SandPanda<br/>simulation DEM"]
-    Q["SandPandaScheduler<br/>file d'attente"] -->|lance| S
+    D["SandPandaDesign<br/>setup design"] -->|"Export/"| S["SandPanda<br/>DEM simulation"]
+    Q["SandPandaScheduler<br/>job queue"] -->|starts| S
     S -->|"Out/"| V["SandPandaViewer<br/>visualisation"]
-    S -->|"Out/"| A["SandPandaAnalytics<br/>post-traitement"]
+    S -->|"Out/"| A["SandPandaAnalytics<br/>post-processing"]
     S -->|"Start_stop/"| D
 ```
 
-| Logiciel | Rôle |
+| Program | Role |
 |---|---|
-| [SandPandaDesign](https://github.com/francoisludewig/SandPandaDesign) | Interface graphique (Qt) : construction du container, des grains et choix des paramètres ; écrit `Export/` |
-| **SandPanda** | Moteur de simulation |
-| [SandPandaScheduler](https://github.com/francoisludewig/SandPandaScheduler) | File d'attente de simulations sur un serveur de calcul |
-| [SandPandaViewer](https://github.com/francoisludewig/SandPandaViewer) | Visualisation 3D (Qt/OpenGL) des simulations terminées, export d'images et de vidéos |
-| [SandPandaAnalytics](https://github.com/francoisludewig/SandPandaAnalytics) | Post-traitement : compacité, énergie, convection |
+| [SandPandaDesign](https://github.com/francoisludewig/SandPandaDesign) | Graphical interface (Qt): builds the container and the grains, sets the parameters; writes `Export/` |
+| **SandPanda** | Simulation engine |
+| [SandPandaScheduler](https://github.com/francoisludewig/SandPandaScheduler) | Job queue for simulations on a compute server |
+| [SandPandaViewer](https://github.com/francoisludewig/SandPandaViewer) | 3D visualisation (Qt/OpenGL) of finished simulations, image and video export |
+| [SandPandaAnalytics](https://github.com/francoisludewig/SandPandaAnalytics) | Post-processing: packing fraction, energy, convection |
 
-## Développements en cours
+## Work in progress
 
-- Export des contacts corrigé : forces réelles, contacts de tous les threads OpenMP, nouveau format
-  binaire compact — [PR #5](https://github.com/francoisludewig/SandPanda/pull/5).
+- Export of contact forces (options `-oc` for text and `-ocv` for a compact binary format), including
+  the contacts of all OpenMP threads — [PR #5](https://github.com/francoisludewig/SandPanda/pull/5).
 
-## Auteur
+## Author
 
 François Ludewig.
 
 ## Licence
 
-Aucune licence n'est encore définie pour ce dépôt. En l'absence de licence, le code peut être consulté,
-mais tous les droits restent réservés à l'auteur.
+No licence has been chosen for this repository yet. Without a licence, the code can be read, but all
+rights remain reserved by the author.
