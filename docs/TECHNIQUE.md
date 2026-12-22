@@ -42,6 +42,11 @@ Ces fichiers sont normalement produits par
 [SandPandaDesign](https://github.com/francoisludewig/SandPandaDesign). Leur format est décrit ici pour
 les préparer ou les modifier à la main.
 
+**Les six fichiers sont obligatoires.** S'il n'y a ni body ni sphère creuse, `particleSpecies.txt`,
+`particle.txt` et `hollowBall.txt` contiennent simplement `0`. SandPandaDesign n'écrit pas ces trois
+fichiers : il faut les créer après l'export, par exemple avec
+`for f in particleSpecies particle hollowBall; do echo 0 > Export/$f.txt; done`.
+
 ### `data.txt`
 
 Le fichier se lit comme une suite de valeurs, dans cet ordre :
@@ -222,6 +227,9 @@ Le domaine des cellules liées est découpé en tranches selon x, une par thread
 Chaque thread garde ses contacts dans un tableau privé.
 
 ## Limites connues
+
+- Un fichier manquant dans `Export/` provoque un arrêt brutal (erreur de segmentation) sans message
+  explicite.
 
 - L'option `-e` est présentée par l'aide comme « mode évolution », mais elle fixe le coefficient de
   restitution à la valeur qui suit. Pour le mode évolution, utiliser `-me` (ou ne rien préciser).

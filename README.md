@@ -74,7 +74,8 @@ Trois types de compilation sont disponibles :
 ## Démarrage rapide
 
 Une simulation est un **dossier** qui contient un sous-dossier `Export/` avec les fichiers de départ.
-On les prépare en général avec [SandPandaDesign](https://github.com/francoisludewig/SandPandaDesign).
+On les prépare en général avec [SandPandaDesign](https://github.com/francoisludewig/SandPandaDesign)
+(trois fichiers sont à compléter après l'export, voir l'[annexe](docs/TECHNIQUE.md#fichiers-dentrée-export)).
 
 ```bash
 # Évolution simple (durée et intervalle d'enregistrement définis dans Export/data.txt)
